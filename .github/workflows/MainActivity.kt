@@ -28,13 +28,14 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline
+import java.io.File
 import java.net.URLEncoder
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: AppPrefs
-    private lateinit var mapView: MapView
+    private var mapView: MapView? = null
     private lateinit var etTipperNo: EditText
     private lateinit var etContractName: EditText
     private lateinit var tvStats: TextView
@@ -59,21 +60,53 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Configuration.getInstance().userAgentValue = packageName
+
+        // Show exact error text if anything crashes on startup
+        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
+            val errFile = File(filesDir, "last_crash.txt")
+            runCatching { errFile.writeText(throwable.stackTraceToString()) }
+            android.os.Process.killProcess(android.os.Process.myPid())
+        }
+
+        // Configure osmdroid to use safe internal storage BEFORE inflating MapView
+        runCatching {
+            val osmConfig = Configuration.getInstance()
+            osmConfig.userAgentValue = packageName
+            val baseDir = File(filesDir, "osmdroid").apply { mkdirs() }
+            val cacheDirOsm = File(cacheDir, "osmdroid/tiles").apply { mkdirs() }
+            osmConfig.osmdroidBasePath = baseDir
+            osmConfig.osmdroidTileCache = cacheDirOsm
+            osmConfig.load(applicationContext, getSharedPreferences("osmdroid", Context.MODE_PRIVATE))
+        }
+
         setContentView(R.layout.activity_main)
 
         prefs = AppPrefs(this)
-        mapView = findViewById(R.id.mapView)
+        mapView = runCatching { findViewById<MapView>(R.id.mapView) }.getOrNull()
         etTipperNo = findViewById(R.id.etTipperNo)
         etContractName = findViewById(R.id.etContractName)
         tvStats = findViewById(R.id.tvStats)
         tvStatus = findViewById(R.id.tvStatus)
         btnMapType = findViewById(R.id.btnMapType)
 
+        // Show previous crash log once if it exists
+        val crashFile = File(filesDir, "last_crash.txt")
+        if (crashFile.exists()) {
+            val txt = crashFile.readText().take(800)
+            crashFile.delete()
+            AlertDialog.Builder(this)
+                .setTitle("Previous Crash Details")
+                .setMessage(txt)
+                .setPositiveButton("OK", null)
+                .show()
+        }
+
         etTipperNo.setText(prefs.tipperNo)
         etContractName.setText(prefs.contractName)
 
-        setupMap()
+        runCatching { setupMap() }.onFailure {
+            tvStatus.text = "Map init error: ${it.message}"
+        }
         handleInviteIntent(intent)
         requestBasicPermissions()
 
@@ -122,35 +155,38 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupMap() {
-        mapView.setTileSource(TileSourceFactory.MAPNIK)
-        mapView.setMultiTouchControls(true)
-        mapView.controller.setZoom(15.0)
-        mapView.controller.setCenter(GeoPoint(15.8, 78.0))
+        val mv = mapView ?: return
+        mv.setTileSource(TileSourceFactory.MAPNIK)
+        mv.setMultiTouchControls(true)
+        mv.controller.setZoom(15.0)
+        mv.controller.setCenter(GeoPoint(15.8, 78.0))
         liveLine = Polyline().apply {
             outlinePaint.color = Color.parseColor("#22C55E")
             outlinePaint.strokeWidth = 8f
         }
-        mapView.overlays.add(liveLine)
-        liveMarker = Marker(mapView).apply {
+        mv.overlays.add(liveLine)
+        liveMarker = Marker(mv).apply {
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
             title = "Tipper"
         }
-        mapView.overlays.add(liveMarker)
+        mv.overlays.add(liveMarker)
         drawGeofence()
     }
 
     private fun cycleMapType() {
+        val mv = mapView ?: return
         mapMode = (mapMode + 1) % 3
         when (mapMode) {
-            0 -> { mapView.setTileSource(TileSourceFactory.MAPNIK); btnMapType.text = "SAT" }
-            1 -> { mapView.setTileSource(satSource); btnMapType.text = "TOPO" }
-            2 -> { mapView.setTileSource(TileSourceFactory.OpenTopo); btnMapType.text = "MAP" }
+            0 -> { mv.setTileSource(TileSourceFactory.MAPNIK); btnMapType.text = "SAT" }
+            1 -> { mv.setTileSource(satSource); btnMapType.text = "TOPO" }
+            2 -> { mv.setTileSource(TileSourceFactory.OpenTopo); btnMapType.text = "MAP" }
         }
-        mapView.invalidate()
+        mv.invalidate()
     }
 
     private fun drawGeofence() {
-        geofenceCircle?.let { mapView.overlays.remove(it) }
+        val mv = mapView ?: return
+        geofenceCircle?.let { mv.overlays.remove(it) }
         geofenceCircle = null
         if (prefs.geofenceEnabled && prefs.geofenceLat != 0.0 && prefs.geofenceLon != 0.0) {
             val circle = Polygon().apply {
@@ -162,10 +198,10 @@ class MainActivity : AppCompatActivity() {
                 outlinePaint.color = Color.rgb(56, 189, 248)
                 outlinePaint.strokeWidth = 4f
             }
-            mapView.overlays.add(0, circle)
+            mv.overlays.add(0, circle)
             geofenceCircle = circle
         }
-        mapView.invalidate()
+        mv.invalidate()
     }
 
     private fun startTripClicked() {
@@ -214,16 +250,17 @@ class MainActivity : AppCompatActivity() {
             "GPS: ±%.0fm | Geofence: %s | Traccar: %s | Pts: %d",
             s.accuracyM, geoText, s.traccarStatus, s.pointsCount
         )
+        val mv = mapView ?: return
         if (s.lat != 0.0 && s.lon != 0.0) {
             val gp = GeoPoint(s.lat, s.lon)
             liveMarker?.position = gp
             liveMarker?.title = "${s.tipperNo} (${String.format(Locale.US, "%.1f", s.speedKmh)} km/h)"
             liveLine?.setPoints(LocationTrackingService.livePoints.map { GeoPoint(it.lat, it.lon) })
             if (!centeredOnce) {
-                mapView.controller.animateTo(gp)
+                mv.controller.animateTo(gp)
                 centeredOnce = true
             }
-            mapView.invalidate()
+            mv.invalidate()
         }
     }
 
@@ -326,13 +363,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        mapView.onResume()
-        drawGeofence()
-        renderState(LocationTrackingService.liveState)
+        runCatching { mapView?.onResume() }
+        runCatching { drawGeofence() }
+        runCatching { renderState(LocationTrackingService.liveState) }
     }
 
     override fun onPause() {
-        mapView.onPause()
+        runCatching { mapView?.onPause() }
         super.onPause()
     }
 }
