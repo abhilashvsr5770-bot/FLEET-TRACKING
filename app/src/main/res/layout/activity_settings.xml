@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0F172A">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Fleet Tracking Settings"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="16dp" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Traccar Server URL (OsmAnd port 5055)" android:textColor="#94A3B8" />
+        <EditText
+            android:id="@+id/etTraccarUrl"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:hint="http://your-server:5055"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#64748B"
+            android:background="#1E293B"
+            android:paddingHorizontal="10dp"
+            android:layout_marginBottom="12dp" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Traccar Web URL (optional fallback)" android:textColor="#94A3B8" />
+        <EditText
+            android:id="@+id/etTraccarWeb"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:hint="https://demo.traccar.org"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#64748B"
+            android:background="#1E293B"
+            android:paddingHorizontal="10dp"
+            android:layout_marginBottom="12dp" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Idle Speed Threshold (km/h)" android:textColor="#94A3B8" />
+        <EditText
+            android:id="@+id/etIdleSpeed"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:inputType="numberDecimal"
+            android:textColor="#FFFFFF"
+            android:background="#1E293B"
+            android:paddingHorizontal="10dp"
+            android:layout_marginBottom="12dp" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Idle Alert Time (minutes)" android:textColor="#94A3B8" />
+        <EditText
+            android:id="@+id/etIdleAlertMin"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:inputType="number"
+            android:textColor="#FFFFFF"
+            android:background="#1E293B"
+            android:paddingHorizontal="10dp"
+            android:layout_marginBottom="12dp" />
+
+        <Switch
+            android:id="@+id/swGeofence"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Enable Geofence Alert"
+            android:textColor="#FFFFFF"
+            android:layout_marginBottom="10dp" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Geofence Radius (meters, max 4000 = 4 km)" android:textColor="#94A3B8" />
+        <EditText
+            android:id="@+id/etGeoRadius"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:inputType="number"
+            android:textColor="#FFFFFF"
+            android:background="#1E293B"
+            android:paddingHorizontal="10dp"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/tvGeoCenter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Center: Not set"
+            android:textColor="#38BDF8"
+            android:layout_marginBottom="8dp" />
+
+        <Button
+            android:id="@+id/btnSetGeoCurrent"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:text="Set Geofence Center = Current GPS"
+            android:layout_marginBottom="14dp" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Driver Invite Shift Hours (16 or 18)" android:textColor="#94A3B8" />
+        <EditText
+            android:id="@+id/etShiftHours"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:inputType="number"
+            android:textColor="#FFFFFF"
+            android:background="#1E293B"
+            android:paddingHorizontal="10dp"
+            android:layout_marginBottom="20dp" />
+
+        <Button
+            android:id="@+id/btnSaveSettings"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="SAVE SETTINGS"
+            android:backgroundTint="#16A34A"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+</ScrollView>
